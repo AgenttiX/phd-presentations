@@ -10,8 +10,8 @@ on Searching stochastic backgrounds in LISA data for signals from a phase transi
 - `index.html` contains links to the conference websites.
 
 ## Relevant sources
-- PTtools may be available at `../pttools`
-- PTPlot may be available at `../PTPlot`
+- PTtools and its virtualenv may be available at `../pttools`
+- PTPlot and its virtualenv may be available at `../PTPlot`
 - Mika's MSc thesis
   "The effect of sound speed on the gravitational wave spectrum of first order phase transitions in the early universe"
   is on arXiv as [arXiv:2511.20436](https://arxiv.org/abs/2511.20436).

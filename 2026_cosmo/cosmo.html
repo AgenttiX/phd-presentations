@@ -143,7 +143,7 @@
                         </p>
                         <p>
                             Cosmo-26<br>
-                            TODO.8.2026 <!-- TODO SET THE DATE -->
+                            26.8.2026
                         </p>
                         <p>
                             In collaboration with David Weir, Mark Hindmarsh, Deanna Hooper & Lorenzo Giombi
@@ -258,7 +258,7 @@
 					<ul>
 						<li>
                             Hindmarsh (2018, <a href="https://arxiv.org/abs/1608.04735" target="_blank">arXiv:1608.04735</a>),
-                            Hindmarsh & Hijazi (2019, <a href="https://arxiv.org/abs/1909.10040" target="_blank">arXiv: 1909.10040</a>)
+                            Hindmarsh & Hijazi (2019, <a href="https://arxiv.org/abs/1909.10040" target="_blank">arXiv:1909.10040</a>)
                         </li>
                         <li>Sound waves are the majority contribution when the transition strength $\alpha_n < 1$ and $v_\text{wall} < 1$<br>
                             &rarr; Collisions and turbulence can be neglected &rarr; no interaction between the bubbles
@@ -307,7 +307,7 @@
 									<li>ODE integration</li>
                                     <li>
                                         Equations of state beyond the bag model:<br>
-                                        Mäki (2025, <a href="http://arxiv.org/abs/2511.20436" target="_blank">arXiv:2511.20436</a>)
+                                        Mäki (2025, <a href="https://arxiv.org/abs/2511.20436" target="_blank">arXiv:2511.20436</a>)
                                     </li>
 								</ul>
 							</div>
@@ -576,7 +576,8 @@
                 -->
                 <section>
                     <h2>Low-frequency tail of the GW spectrum</h2>
-                    <div style="display: inline-block; width: 64%; vertical-align: center">
+                    <div style="display: flex; align-items: center; gap: 1em">
+                    <div style="width: 60%">
                         <ul>
                             <li>
                                 Giombi et al. (2024, <a href="https://arxiv.org/abs/2409.01426" target="_blank">arXiv:2409.01426</a>),
@@ -624,9 +625,10 @@
                         \int_{x_-}^{x_+} dx \frac{(x-x_+)^2 (x-x_-)^2}{x(x_+ + x_- - x)} \tilde{P}_v(x) \tilde{P}_v(x_+ + x_- - x)
                         \end{align}$$
                         -->
-                    </div><div style="display: inline-block; width: 36%">
-                        <img src="../2025_cern/low_k.svg" alt="Low-k" style="width: 100%; margin: 0">
+                    </div><div style="width: 40%">
+                        <img src="../fig/low_k.svg" alt="Low-k" style="width: 100%; margin: 0">
                         <!-- Low-frequency tail -->
+                    </div>
                     </div>
                 </section>
                 <section>
@@ -650,6 +652,7 @@
                             <ul>
                                 <li>
                                     Example particle physics model: Singlet scalar
+                                    <div style="font-size: 70%">
                                     $$
                                     \Delta V = b_1 S
                                     + \frac{1}{2} b_2 S^2
@@ -658,6 +661,7 @@
                                     + \frac{1}{3} b_3 S^3
                                     + \frac{1}{4} b_4 S^4
                                     $$
+                                    </div>
                                     <ul>
                                         <li>
                                             SM extended with a general real singlet scalar field $S$<br>
@@ -673,7 +677,7 @@
                                 <li>Significant change in the shape of the SNR curves with improved modeling</li>
                             </ul>
                         </div><!--<img src="../fig/singlet_jonathan_snr_histogram.svg" alt="SNR histogram" style="display: inline-block; float: right; margin-right: 1.5em; height: 10em">-->
-                    </div><div style="display: inline-block; width: 30%; font-size: 75%; vertical-align: center">
+                    </div><div style="display: inline-block; width: 30%; font-size: 70%; vertical-align: middle; padding-bottom: 3em">
                         For DBPL examples, please see
                         <ul>
                             <li>
@@ -695,18 +699,19 @@
 						id="bubble-video"
 						data-background-video="https://agenttix.kapsi.fi/fileshare/phd-presentations/infant-universe-blows-bubbles.webm"
 						data-background-video-loop data-background-video-muted
+						data-background-image="../fig/bubble-video-snapshot.png"
 						style="color: white;"
 				>
-					<div class="fragment fade-in" style="display: inline-block; border: 1px solid grey; background-color: black; opacity: 0.8; padding: 20px" data-fragment-index="1">
+					<div class="fragment fade-in" style="display: inline-block; border: 1px solid grey; background-color: rgba(0, 0, 0, 0.8); padding: 20px" data-fragment-index="1">
                         <h2 style="color: white">Summary</h2>
                         <ul>
-                            <li class="fragment fade-in data-fragment-index=2">
+                            <li class="fragment fade-in" data-fragment-index="2">
                                 Sound Shell Model improves the power spectrum and SNR accuracy compared to broken power laws, while maintaining computational efficiency
                                 <ul>
                                     <li>More detailed dependence on the phase transition parameters</li>
                                 </ul>
                             </li>
-                            <li class="fragment fade-in data-fragment-index=3">
+                            <li class="fragment fade-in" data-fragment-index="3">
                                 Sound Shell Model has been extended to account for additional key physical effects
                                 <ul>
                                     <li>Temperature and phase dependence of the equation of state and the sound speed</li>
@@ -715,16 +720,16 @@
                                     <li>Low-frequency tail of the spectrum</li>
                                 </ul>
                             </li>
-                            <li class="fragment fade-in data-fragment-index=4">
+                            <li class="fragment fade-in" data-fragment-index="4">
                                 The Sound Shell Model is available with:
                                 <ul>
                                     <li>PTtools: <a href="https://pttools.readthedocs.io" target="_blank">https://pttools.readthedocs.io</a></li>
-                                    <li>PTPlot: <a href="https://www.ptplot.org">https://www.ptplot.org</a></li>
+                                    <li>PTPlot: <a href="https://www.ptplot.org" target="_blank">https://www.ptplot.org</a></li>
                                 </ul>
                             </li>
                         </ul>
                     </div>
-                    <h2 class="fragment fade-in" style="color: white">Thank you!</h2>
+                    <h2 class="fragment fade-in" style="color: white; text-shadow: 0 0 12px black, 0 0 24px black">Thank you!</h2>
                 </section>
                 <section data-visibility="uncounted">
                     <h2>PTtools & PTPlot</h2>
@@ -733,7 +738,7 @@
                             <li>
                                 PTtools
                                 <ul>
-                                    <li>Simulation framework (Python library), <a href="https://doi.org/10.5281/zenodo.15268219">doi:10.5281/zenodo.15268219</a></li>
+                                    <li>Simulation framework (Python library), <a href="https://doi.org/10.5281/zenodo.15268219" target="_blank">doi:10.5281/zenodo.15268219</a></li>
                                     <li>
                                         Based on the Sound Shell Model by Hindmarsh et al.
                                     </li>
@@ -743,7 +748,7 @@
                             <li>
                                 PTPlot
                                 <ul>
-                                    <li>Online plotting utility (Django web app), <a href="https://arxiv.org/pdf/1910.13125">arXiv:1910.13125</a></li>
+                                    <li>Online plotting utility (Django web app), <a href="https://arxiv.org/pdf/1910.13125" target="_blank">arXiv:1910.13125</a></li>
                                     <li>
                                         Supports several models for the GW spectrum: broken power law (BPL), double-broken power law (DBPL), Sound Shell Model (SSM)
                                         (in development)
