@@ -25,6 +25,9 @@
                 --r-heading-text-transform: none;
                 font-family: var(--r-main-font);
 			}
+            :root h3 {
+                --r-heading-text-transform: none;
+            }
             #bubble-video h1 {
                 color: white;
             }
@@ -245,7 +248,7 @@
                     <div style="display: inline-block; width: 45%; text-align: left; vertical-align: top; font-size: 0.9em">
                         Explanation of the figure<br>
                         <ul>
-                            <li>Black circle: phase boundary, aka. bubble wall</li>
+                            <li>Black circle: phase boundary = bubble wall</li>
                             <li>Colour: velocity of moving plasma</li>
                             <li>$c_s$: speed of sound</li>
                             <li>$v_\text{wall}$: wall speed</li>
@@ -397,7 +400,7 @@
                             </li>
                             <li>
                                 Constant sound speed model<br>
-                                (aka. $\mu, \nu$ model or template model,
+                                (aka $\mu, \nu$ model or template model,
                                 <a href="https://arxiv.org/abs/2004.06995" target="_blank">arXiv:2004.06995</a>,
                                 <a href="https://arxiv.org/abs/2010.09744" target="_blank">arXiv:2010.09744</a>)
                                 $$p_\pm = a_\pm \left( \frac{T}{T_0} \right)^{\mu_\pm - 4} T^4 - V_\pm {\color{gray} \approx a_\pm T^{\mu_\pm} - V_\pm }
@@ -677,7 +680,7 @@
                                 <li>Significant change in the shape of the SNR curves with improved modeling</li>
                             </ul>
                         </div><!--<img src="../fig/singlet_jonathan_snr_histogram.svg" alt="SNR histogram" style="display: inline-block; float: right; margin-right: 1.5em; height: 10em">-->
-                    </div><div style="display: inline-block; width: 30%; font-size: 70%; vertical-align: middle; padding-bottom: 3em">
+                    </div><div style="display: inline-block; width: 30%; font-size: 70%; vertical-align: top; padding-top: 4em">
                         For DBPL examples, please see
                         <ul>
                             <li>
@@ -699,9 +702,8 @@
 						id="bubble-video"
 						data-background-video="https://agenttix.kapsi.fi/fileshare/phd-presentations/infant-universe-blows-bubbles.webm"
 						data-background-video-loop data-background-video-muted
-						data-background-image="../fig/bubble-video-snapshot.png"
 						style="color: white;"
-				>
+				><!-- data-background-image="../fig/bubble-video-snapshot.png" -->
 					<div class="fragment fade-in" style="display: inline-block; border: 1px solid grey; background-color: rgba(0, 0, 0, 0.8); padding: 20px" data-fragment-index="1">
                         <h2 style="color: white">Summary</h2>
                         <ul>
@@ -731,6 +733,7 @@
                     </div>
                     <h2 class="fragment fade-in" style="color: white; text-shadow: 0 0 12px black, 0 0 24px black">Thank you!</h2>
                 </section>
+                <!-- Backup slides -->
                 <section data-visibility="uncounted">
                     <h2>PTtools & PTPlot</h2>
                     <div style="display: inline-block; width: 65%; position: absolute; left: 0">
