@@ -108,6 +108,34 @@
                 flex-direction: column;
                 justify-content: center;
             }
+            /* Red annotations drawn on top of a figure.
+               The SVG coordinates are those of the original image, as given by its viewBox. */
+            .fig-overlay {
+                position: relative;
+                margin: 0 auto;
+            }
+            .fig-overlay img {
+                display: block;
+                width: 100%;
+                margin: 0;
+            }
+            .fig-overlay svg {
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                pointer-events: none;
+            }
+            .fig-overlay .highlight {
+                fill: none;
+                stroke: red;
+                stroke-width: 5;
+            }
+            .fig-overlay .highlight-fill {
+                fill: red;
+                stroke: none;
+            }
             /* University of Helsinki logo in the bottom-left corner of the title slide */
             .title-logo {
                 position: absolute;
@@ -337,10 +365,42 @@
                     <div style="display: table; width: 100%">
                         <div style="display: table-row">
                             <div style="display: table-cell; width: 48%">
-                                <img src="../fig/correia_2025/vel-ps-gw_deflagration.png" alt="Deflagration" style="width:80%; margin: 0">
+                                <div class="fig-overlay" style="width: 80%">
+                                    <img src="../fig/correia_2025/vel-ps-gw_deflagration.png" alt="Deflagration">
+                                    <svg viewBox="0 0 960 720" xmlns="http://www.w3.org/2000/svg">
+                                        <!-- The two legend entries that matter here -->
+                                        <rect class="highlight" x="590" y="56" width="290" height="72" rx="10"/>
+                                        <!-- Arrow to the lattice curve -->
+                                        <!--
+                                        <path class="highlight" d="M 600,74 Q 340,56 262,148"/>
+                                        <polygon class="highlight-fill" points="262,148 267.9,129.5 279.3,139.2"/>
+                                        -->
+                                        <!-- Arrow to the Sound Shell Model curve -->
+                                        <!--
+                                        <path class="highlight" d="M 601,132 L 589,470"/>
+                                        <polygon class="highlight-fill" points="589,470 582.1,451.7 597.1,452.3"/>
+                                        -->
+                                    </svg>
+                                </div>
                             </div>
                             <div style="display: table-cell; width: 48%">
-                                <img src="../fig/correia_2025/vel-ps-gw_detonation.png" alt="Detonation" style="width: 80%; margin: 0">
+                                <div class="fig-overlay" style="width: 80%">
+                                    <img src="../fig/correia_2025/vel-ps-gw_detonation.png" alt="Detonation">
+                                    <svg viewBox="0 0 960 720" xmlns="http://www.w3.org/2000/svg">
+                                        <!-- The two legend entries that matter here -->
+                                        <rect class="highlight" x="590" y="56" width="290" height="72" rx="10"/>
+                                        <!-- Arrow to the lattice curve -->
+                                        <!--
+                                        <path class="highlight" d="M 600,64 C 340,48 276,58 267,163"/>
+                                        <polygon class="highlight-fill" points="267,163 261.8,147.5 274.8,148.7"/>
+                                        -->
+                                        <!-- Arrow to the Sound Shell Model curve -->
+                                        <!--
+                                        <path class="highlight" d="M 601,132 L 597,230"/>
+                                        <polygon class="highlight-fill" points="597,230 590.5,211.6 605.5,212.4"/>
+                                        -->
+                                    </svg>
+                                </div>
                             </div>
                         </div>
                         <div style="display: table-row">
