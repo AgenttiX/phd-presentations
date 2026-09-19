@@ -1,8 +1,8 @@
 # AGENTS.md
 
 ## Repository description
-This repository contains the presentation slides and abstracts for the PhD of Mika Mäki
-on Searching stochastic backgrounds in LISA data for signals from a phase transition in the early universe.
+This repository contains the presentation slides and abstracts for the PhD of Mika Mäki on
+Searching stochastic backgrounds in LISA data for signals from a phase transition in the early universe.
 
 ## Code structure
 - Each presentation is in its own directory with the naming convention `./YEAR_CONFERENCE`
