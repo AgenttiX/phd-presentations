@@ -2,9 +2,11 @@
 *.pdf
 !fig/ajmi_2022/*.pdf
 !fig/correia_2025/*.pdf
+__pycache__/
 .idea/
+.venv/
 dev/
 !dev/.gitkeep
-node_modules
+node_modules/
 render/
-__pycache__/
+venv/
