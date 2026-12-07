@@ -81,12 +81,10 @@ pass_filenames = false
 always_run = true
 priority = 10
 
-# This is not a part of "./lint.sh --fast", as it's needed only when CITATION.cff is changed.
 [[repos.hooks]]
 id = "cffconvert-validate"
 name = "cffconvert --validate"
-# This uses uvx, since cffconvert is currently incompatible with the other project dependencies.
-entry = "uvx cffconvert --validate"
+entry = "uv cffconvert --validate"
 language = "system"
 files = "^CITATION\\.cff$"
 pass_filenames = false
