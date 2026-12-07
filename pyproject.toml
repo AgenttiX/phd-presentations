@@ -46,6 +46,7 @@ repository = "https://github.com/AgenttiX/phd-presentations"
 
 [dependency-groups]
 dev = [
+    "cffconvert >= 2.0.0",
     "prek >= 0.5.10",
     "pyrefly >= 1.4.0",
     "pytest >= 9.1.1",
