@@ -2,8 +2,11 @@
 
 ## Repository description
 This repository contains the presentation slides and abstracts for the PhD of Mika Mäki on
-Searching stochastic backgrounds in LISA data for signals from a phase transition in the early universe.
-
+Searching stochastic backgrounds in LISA data for signals from a phase transition in the early universe,
+2025-2027.
+- [ORCID](https://orcid.org/0000-0001-8162-7101)
+- Research group: Computational Field Theory group (CFT), University of Helsinki
+- PhD supervisors: David Weir and Mark Hindmarsh
 
 ## Code structure
 - Each presentation is in its own directory with the naming convention `./YEAR_CONFERENCE`
