@@ -1,0 +1,157 @@
+# [build-system]
+# requires = ["uv_build>=0.12.17,<0.13.0"]
+# build-backend = "uv_build"
+
+[project]
+name = "phd-presentations"
+version = "0.1.0"
+description = "PhD presentations of Mika Mäki"
+readme = "README.md"
+# license = "NOT_SET"
+# license-files = ["LICENSE"]
+keywords = [
+    "cosmology",
+    "phase transitions",
+    "gravitational waves"
+]
+authors = [
+    { name = "Mika Mäki", email = "mika.x.maki@helsinki.fi" }
+]
+maintainers = [
+    { name = "Mika Mäki", email = "mika.x.maki@helsinki.fi" }
+]
+classifiers = [
+    "Framework :: Matplotlib",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Education",
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Scientific/Engineering :: Astronomy",
+    "Topic :: Scientific/Engineering :: Physics",
+    "Topic :: Scientific/Engineering :: Visualization",
+    "Typing :: Typed"
+]
+requires-python = ">=3.14"
+dependencies = []
+
+# [project.scripts]
+# phd-presentations = "phd_presentations:main"
+
+[project.urls]
+issues = "https://github.com/AgenttiX/phd-presentations/issues"
+repository = "https://github.com/AgenttiX/phd-presentations"
+
+[dependency-groups]
+dev = [
+    "prek >= 0.5.10",
+    "pyrefly >= 1.4.0",
+    "pytest >= 9.1.1",
+    "pytest-cov >= 7.1.0",
+    "pytest-html >= 4.2.0",
+    "ruff >= 0.17.2"
+]
+
+[tool.uv]
+default-groups = ["dev"]
+
+# [tool.uv.build-backend]
+# module-name = "private_scripts"
+# module-root = ""
+
+[tool.coverage.run]
+branch = true
+concurrency = [
+    "thread",
+    "multiprocessing"
+]
+source = ["."]
+omit = [
+    "**/.venv/*",
+    "**/envs/*",
+    "**/venv/*",
+    "docs/conf.py"
+]
+parallel = true
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "if __name__ == .__main__.:"
+]
+show_missing = true
+
+[tool.pyrefly]
+project-excludes = [
+    "**/_build*",
+    "**/auto_examples*",
+    "docs/lint",
+    "**/__pycache__/**",
+    "**/*venv/**",
+    "**/.[!/.]*"
+]
+
+[tool.pytest.ini_options]
+# On clusters "--numprocesses=auto" creates processes according to the total number of CPU cores
+# instead of the number of cores available to the job.
+# Therefore, it may be wise to set the number of processes manually.
+addopts = [
+    "--cov=.",
+    "--cov-report=html",
+    "--cov-report=json",
+    "--cov-report=term",
+    "--cov-report=term-missing",
+    "--cov-report=xml",
+    "--durations=50",
+    "--durations-min=1.0",
+    "--html=test-results/html/test-report.html",
+]
+testpaths = [
+    "tests"
+]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = [
+    "A",     # flake8-builtins
+    "ARG",   # flake8-unused-arguments
+    "B",     # flake8-bugbear
+    "BLE",   # flake8-blind-except
+    "C4",    # flake8-comprehensions
+    "D",     # pydocstyle
+    "E",     # pycodestyle errors
+    "F",     # Pyflakes
+    "I",     # isort
+    "N",     # pep8-naming
+    "NPY",   # NumPy-specific rules
+    "PERF",  # Perflint
+    "PIE",   # flake8-pie
+    "PL",    # Pylint
+    "PT",    # flake8-pytest-style
+    "PTH",   # flake8-use-pathlib
+    "RET",   # flake8-return
+    "RUF",   # Ruff-specific rules
+    "SIM",   # flake8-simplify
+    "SLF",   # flake8-self
+    "TID",   # flake8-tidy-imports
+    "UP",    # pyupgrade
+    "W"      # pycodestyle warnings
+]
+
+[tool.ruff.lint.flake8-unused-arguments]
+# Allow unused variadic names like *args and *kwargs
+ignore-variadic-names = true
+
+[tool.ruff.lint.isort]
+# Sort "import x" and "from x import y" together.
+force-sort-within-sections = true
+
+[tool.ruff.lint.pydocstyle]
+# This should be set to "sphinx" once it's supported.
+# https://github.com/astral-sh/ruff/issues/6606
+convention = "pep257"
