@@ -3,6 +3,11 @@
 !fig/ajmi_2022/*.pdf
 !fig/correia_2025/*.pdf
 __pycache__/
+.coverage*
+coverage.json
+coverage.xml
+htmlcov/
+test-results/
 .idea/
 .venv/
 dev/

@@ -86,6 +86,13 @@ exclude_lines = [
 show_missing = true
 
 [tool.pyrefly]
+# The figure scripts are run in the virtualenv of PTtools, which provides these packages.
+ignore-missing-imports = [
+    "matplotlib.*",
+    "numpy",
+    "numpy.*",
+    "pttools.*"
+]
 project-excludes = [
     "**/_build*",
     "**/auto_examples*",
@@ -143,6 +150,10 @@ select = [
     "UP",    # pyupgrade
     "W"      # pycodestyle warnings
 ]
+
+[tool.ruff.lint.per-file-ignores]
+# Literal expected values are clearer than named constants in test assertions.
+"tests/**" = ["PLR2004"]
 
 [tool.ruff.lint.flake8-unused-arguments]
 # Allow unused variadic names like *args and *kwargs

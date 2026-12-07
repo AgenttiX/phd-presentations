@@ -1,13 +1,15 @@
+"""Illustrate the steps of the Sound Shell Model: the equation of state, the bubble and the GW spectrum."""
+
 import matplotlib.pyplot as plt
 import numpy as np
-
 from pttools.bubble import Bubble
 from pttools.models import ConstCSModel
-from pttools.ssmtools import NucType
 from pttools.omgw0 import Spectrum
+from pttools.ssmtools import NucType
 
 
-def main():
+def main() -> None:
+    """Create the figure."""
     # Create the equation of state.
     # If you don't specify a_s and a_b or g_s and g_b,
     # you have to specify a minimum alpha_n for which the model will be valid.

@@ -19,9 +19,12 @@ Requirements: Chromium or Chrome, Python 3 (no third-party packages),
 
 import argparse
 import base64
-import glob
+from collections.abc import Callable
+import contextlib
+from dataclasses import dataclass
 import json
 import os
+from pathlib import Path
 import secrets
 import shutil
 import socket
@@ -30,18 +33,28 @@ import subprocess
 import sys
 import tempfile
 import time
+from typing import Any
 import urllib.request
-from pathlib import Path
 
 BROWSER_CANDIDATES = ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "chrome")
 NOTE_MODES = ("inline", "separate-page")
+
+# WebSocket frame constants (RFC 6455)
+WS_FINAL_TEXT_FRAME = 0x81
+WS_MASK_BIT = 0x80
+WS_LENGTH_16 = 126
+WS_LENGTH_64 = 127
+WS_OPCODE_CLOSE = 0x8
+WS_OPCODE_PING = 0x9
+WS_OPCODE_PONG = 0xA
 
 
 class RenderError(Exception):
     """An error that is reported to the user without a Python stack trace."""
 
 
-def log(message):
+def log(message: str) -> None:
+    """Print a message to stderr."""
     print(message, file=sys.stderr, flush=True)
 
 
@@ -51,10 +64,11 @@ def log(message):
 class WebSocket:
     """A minimal WebSocket client for talking to the browser."""
 
-    def __init__(self, url, timeout):
+    def __init__(self, url: str, timeout: float) -> None:
+        """Connect to the given ws:// URL and perform the opening handshake."""
         host_port, _, path = url.removeprefix("ws://").partition("/")
         host, _, port = host_port.partition(":")
-        self.sock = socket.create_connection((host, int(port or 80)), timeout=timeout)
+        self.sock: socket.socket = socket.create_connection((host, int(port or 80)), timeout=timeout)
         self.sock.settimeout(timeout)
         key = base64.b64encode(secrets.token_bytes(16)).decode()
         self.sock.sendall(
@@ -62,67 +76,68 @@ class WebSocket:
             f"Connection: Upgrade\r\nSec-WebSocket-Key: {key}\r\n"
             f"Sec-WebSocket-Version: 13\r\n\r\n".encode()
         )
-        self.buffer = b""
+        self.buffer: bytes = b""
         while b"\r\n\r\n" not in self.buffer:
             self.buffer += self._recv()
         head, _, self.buffer = self.buffer.partition(b"\r\n\r\n")
         if b" 101 " not in head.split(b"\r\n")[0]:
             raise ConnectionError(f"the browser rejected the DevTools connection: {head[:80]!r}")
 
-    def _recv(self):
+    def _recv(self) -> bytes:
         chunk = self.sock.recv(1 << 16)
         if not chunk:
             raise ConnectionError("the browser closed the DevTools connection")
         return chunk
 
-    def _read(self, count):
+    def _read(self, count: int) -> bytes:
         while len(self.buffer) < count:
             self.buffer += self._recv()
         data, self.buffer = self.buffer[:count], self.buffer[count:]
         return data
 
-    def send(self, text):
+    def send(self, text: str) -> None:
+        """Send a text message as a single masked frame."""
         data = text.encode()
         mask = secrets.token_bytes(4)
-        header = b"\x81"
-        if len(data) < 126:
-            header += bytes([0x80 | len(data)])
+        header = bytes([WS_FINAL_TEXT_FRAME])
+        if len(data) < WS_LENGTH_16:
+            header += bytes([WS_MASK_BIT | len(data)])
         elif len(data) < 1 << 16:
             header += b"\xfe" + struct.pack(">H", len(data))
         else:
             header += b"\xff" + struct.pack(">Q", len(data))
         self.sock.sendall(header + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(data)))
 
-    def receive(self):
-        """Returns the next text message, reassembling fragmented frames."""
+    def receive(self) -> str:
+        """Return the next text message, reassembling fragmented frames."""
         payload = b""
         while True:
             first, second = self._read(2)
             final, opcode, length = first & 0x80, first & 0x0F, second & 0x7F
-            if length == 126:
+            if length == WS_LENGTH_16:
                 length = struct.unpack(">H", self._read(2))[0]
-            elif length == 127:
+            elif length == WS_LENGTH_64:
                 length = struct.unpack(">Q", self._read(8))[0]
             data = self._read(length)
-            if opcode == 0x8:
+            if opcode == WS_OPCODE_CLOSE:
                 raise ConnectionError("the browser closed the DevTools connection")
-            if opcode in (0x9, 0xA):  # Ping and pong
+            if opcode in (WS_OPCODE_PING, WS_OPCODE_PONG):
                 continue
             payload += data
             if final:
                 return payload.decode("utf-8", "replace")
 
-    def close(self):
-        try:
+    def close(self) -> None:
+        """Close the connection, ignoring errors."""
+        with contextlib.suppress(OSError):
             self.sock.close()
-        except OSError:
-            pass
 
 
 class Browser:
     """A headless browser controlled over the Chrome DevTools Protocol."""
 
-    def __init__(self, binary, profile, timeout):
+    def __init__(self, binary: str, profile: str, timeout: float) -> None:
+        """Start the browser and connect to its first page."""
         arguments = [
             binary, "--headless", "--disable-gpu", "--hide-scrollbars", "--mute-audio",
             "--no-first-run", "--no-default-browser-check", "--disable-extensions",
@@ -135,9 +150,10 @@ class Browser:
         # Chromium refuses to run as root without disabling its sandbox.
         if os.geteuid() == 0:
             arguments.insert(1, "--no-sandbox")
-        self.process = subprocess.Popen(arguments, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        self.connection = None
-        self.message_id = 0
+        self.process: subprocess.Popen[bytes] = subprocess.Popen(
+            arguments, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+        )
+        self.message_id: int = 0
         # A browser that has been started but cannot be connected to has to be killed here,
         # because there is nothing left to close it with.
         try:
@@ -148,12 +164,12 @@ class Browser:
                 raise RenderError("the browser did not open a page to render into")
             # The presentation and its resources may take a while to load, and printing a
             # large deck takes a moment as well, so the connection gets a generous timeout.
-            self.connection = WebSocket(pages[0]["webSocketDebuggerUrl"], timeout=timeout + 120)
+            self.connection: WebSocket = WebSocket(pages[0]["webSocketDebuggerUrl"], timeout=timeout + 120)
         except BaseException:
             self.process.kill()
             raise
 
-    def _wait_for_port(self, profile, timeout):
+    def _wait_for_port(self, profile: str, timeout: float) -> str:
         path = Path(profile, "DevToolsActivePort")
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
@@ -161,13 +177,14 @@ class Browser:
                 raise RenderError(f"the browser exited with the status {self.process.returncode}")
             # The file is complete once it has both the port and the WebSocket path.
             if path.exists():
-                lines = path.read_text().split("\n")
-                if len(lines) >= 2 and lines[0].isdigit():
-                    return lines[0]
+                port, newline, _ = path.read_text().partition("\n")
+                if newline and port.isdigit():
+                    return port
             time.sleep(0.05)
         raise RenderError("the browser did not start up")
 
-    def call(self, method, **params):
+    def call(self, method: str, **params: Any) -> dict[str, Any]:
+        """Call a DevTools Protocol method and return its result."""
         self.message_id += 1
         self.connection.send(json.dumps({"id": self.message_id, "method": method, "params": params}))
         while True:
@@ -177,19 +194,18 @@ class Browser:
                     raise RenderError(f"{method}: {message['error'].get('message')}")
                 return message.get("result", {})
 
-    def evaluate(self, expression):
+    def evaluate(self, expression: str) -> Any:
+        """Evaluate a JavaScript expression in the page and return its value."""
         result = self.call("Runtime.evaluate", expression=expression, returnByValue=True)
         if "exceptionDetails" in result:
             raise RenderError(result["exceptionDetails"].get("text", "JavaScript error"))
         return result["result"].get("value")
 
-    def close(self):
-        if self.connection is not None:
-            try:
-                self.call("Browser.close")
-            except (OSError, RenderError):
-                pass
-            self.connection.close()
+    def close(self) -> None:
+        """Close the browser, killing it if it does not exit in time."""
+        with contextlib.suppress(OSError, RenderError):
+            self.call("Browser.close")
+        self.connection.close()
         try:
             self.process.wait(timeout=10)
         except subprocess.TimeoutExpired:
@@ -250,14 +266,14 @@ Examples:
 """
 
 
-def positive_int(minimum):
-    """Returns an argparse type for an integer of at least the given value."""
+def positive_int(minimum: int) -> Callable[[str], int]:
+    """Return an argparse type for an integer of at least the given value."""
 
-    def parse(text):
+    def parse(text: str) -> int:
         try:
             value = int(text)
         except ValueError:
-            raise argparse.ArgumentTypeError(f"invalid number: {text}")
+            raise argparse.ArgumentTypeError(f"invalid number: {text}") from None
         if value < minimum:
             raise argparse.ArgumentTypeError(f"the value has to be at least {minimum}: {text}")
         return value
@@ -265,14 +281,15 @@ def positive_int(minimum):
     return parse
 
 
-def config_option(text):
+def config_option(text: str) -> str:
+    """Validate a reveal.js config override of the form KEY=VALUE."""
     if "=" not in text:
         raise argparse.ArgumentTypeError(f"invalid config override: {text} (expected KEY=VALUE)")
     return text
 
 
-def normalize_notes(arguments):
-    """Makes the mode of --notes optional, e.g. "--notes deck.html" means "--notes=inline".
+def normalize_notes(arguments: list[str]) -> list[str]:
+    """Make the mode of --notes optional, e.g. "--notes deck.html" means "--notes=inline".
 
     argparse would otherwise swallow the presentation as the mode of the option.
     """
@@ -286,7 +303,8 @@ def normalize_notes(arguments):
     return normalized
 
 
-def parse_arguments(arguments):
+def parse_arguments(arguments: list[str]) -> argparse.Namespace:
+    """Parse the command-line arguments."""
     parser = argparse.ArgumentParser(
         prog="./render.py",
         description="Render a reveal.js presentation into a PDF with headless Chromium/Chrome.",
@@ -336,8 +354,8 @@ def parse_arguments(arguments):
 # --------------------------------------------------------------------------------- inputs
 
 
-def build_url(presentation, fragments, notes, config):
-    """Returns the URL of the print view of the presentation, and the name of the deck."""
+def build_url(presentation: str, fragments: str, notes: str | None, config: list[str]) -> tuple[str, str]:
+    """Return the URL of the print view of the presentation, and the name of the deck."""
     if presentation.startswith(("http://", "https://", "file://")):
         url = presentation
         name = Path(url.split("?")[0].split("#")[0]).name.removesuffix(".html")
@@ -362,7 +380,8 @@ def build_url(presentation, fragments, notes, config):
     return url, name or "presentation"
 
 
-def find_browser(binary):
+def find_browser(binary: str | None) -> str:
+    """Return the given browser binary if it exists, or else the first one found."""
     if binary:
         if not shutil.which(binary):
             raise RenderError(f"browser not found: {binary}")
@@ -376,8 +395,18 @@ def find_browser(binary):
 # -------------------------------------------------------------------------------- output
 
 
-def print_to_pdf(url, output, browser_binary, profile, timeout, wait, fragments):
-    """Loads the presentation in the browser and writes its print view into the PDF."""
+@dataclass(frozen=True)
+class PrintSettings:
+    """Settings for printing the presentation."""
+
+    timeout: float
+    wait: int
+    fragments: str
+
+
+def print_to_pdf(url: str, output: Path, browser_binary: str, profile: str, settings: PrintSettings) -> None:
+    """Load the presentation in the browser and write its print view into the PDF."""
+    timeout, wait, fragments = settings.timeout, settings.wait, settings.fragments
     started = time.monotonic()
     browser = Browser(browser_binary, profile, timeout)
     try:
@@ -428,7 +457,8 @@ def print_to_pdf(url, output, browser_binary, profile, timeout, wait, fragments)
     log(f"Wrote {len(pdf) / 1e6:.1f} MB to {output} in {time.monotonic() - started:.1f} s")
 
 
-def export_pngs(output, png_dir, png_width):
+def export_pngs(output: Path, png_dir: Path, png_width: int) -> None:
+    """Export the pages of the PDF as PNG images with pdftoppm."""
     png_dir.mkdir(parents=True, exist_ok=True)
     for old in png_dir.glob("slide-[0-9]*.png"):
         old.unlink()
@@ -438,11 +468,12 @@ def export_pngs(output, png_dir, png_width):
          str(output), str(png_dir / "slide")],
         check=True,
     )
-    count = len(glob.glob(str(png_dir / "slide-[0-9]*.png")))
+    count = len(list(png_dir.glob("slide-[0-9]*.png")))
     log(f"Wrote {count} PNG images to {png_dir}")
 
 
-def main(arguments):
+def main(arguments: list[str]) -> None:
+    """Render the presentation given in the command-line arguments."""
     options = parse_arguments(arguments)
     url, name = build_url(options.presentation, options.fragments, options.notes, options.config)
     browser_binary = find_browser(options.browser)
@@ -458,7 +489,8 @@ def main(arguments):
 
     profile = tempfile.mkdtemp(prefix="revealjs-render-")
     try:
-        print_to_pdf(url, output, browser_binary, profile, options.timeout, options.wait, options.fragments)
+        settings = PrintSettings(options.timeout, options.wait, options.fragments)
+        print_to_pdf(url, output, browser_binary, profile, settings)
     finally:
         if options.keep_temp:
             log(f"Browser profile: {profile}")
