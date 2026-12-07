@@ -15,3 +15,10 @@ dev/
 node_modules/
 render/
 venv/
+# Figure formats copied by copy_figs.py that are not used in the slides
+/fig/csv/
+/fig/eps/
+/fig/html/
+/fig/md/
+/fig/pdf/
+/fig/png/

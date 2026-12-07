@@ -4,7 +4,10 @@
 The figures are taken from the latest nightly runs in pttools/docs/nightly/fig/ and PTPlot/docs/nightly/fig/.
 If a figure is not in the latest run, e.g. because the run failed before creating it,
 it is taken from the latest earlier run that has it, with a warning.
-The slides use only the SVG versions of the figures, and they are copied directly to fig/.
+The figures are copied in all the formats available in the source repositories,
+including the interactive HTML figures of PTPlot, if they are available.
+Each format has its own subdirectory, e.g. fig/svg/ and fig/png/.
+The slides use the SVG figures, and only fig/svg/ is committed to Git.
 """
 
 import pathlib
@@ -17,9 +20,6 @@ GIT_DIR = SCRIPT_DIR.parent
 FIG_DIR = SCRIPT_DIR / "fig"
 PTTOOLS_NIGHTLY_DIR = GIT_DIR / "pttools" / "docs" / "nightly" / "fig"
 PTPLOT_NIGHTLY_DIR = GIT_DIR / "PTPlot" / "docs" / "nightly" / "fig"
-
-#: The format of the figures used in the slides
-FORMAT = "svg"
 
 #: The name of the figure directory of a nightly run,
 #: e.g. fig_2026-10-24, or fig_2026-10-24_2 for a second run on the same day
@@ -45,7 +45,7 @@ PTTOOLS_FIG_DIRS: list[pathlib.Path] = nightly_dirs(PTTOOLS_NIGHTLY_DIR)
 PTPLOT_FIG_DIRS: list[pathlib.Path] = nightly_dirs(PTPLOT_NIGHTLY_DIR)
 
 #: Figures as (source directories, source name, target name).
-#: The source name can include a subdirectory within the format directory, e.g. "singlets/fig_name".
+#: The source name can include a subdirectory within the format directories, e.g. "singlets/fig_name".
 FIGURES: list[tuple[list[pathlib.Path], str, str]] = [
     (PTTOOLS_FIG_DIRS, "const_cs_gw", "const_cs_gw_v2"),
     (PTTOOLS_FIG_DIRS, "const_cs_gw_1", "const_cs_gw_1_v2"),
@@ -68,27 +68,38 @@ FIGURES: list[tuple[list[pathlib.Path], str, str]] = [
 
 
 def copy_fig(src_dirs: list[pathlib.Path], name: str, target_name: str) -> None:
-    """Copy the SVG version of a figure from the first of src_dirs that has it to fig/.
+    """Copy a figure in all the formats found in the per-format subdirectories of the first of src_dirs that has it.
+
+    The figure is copied to fig/<format>/ without the subdirectory of the name.
+    Formats that are not available for the figure, e.g. HTML for most figures, are skipped.
 
     :param src_dirs: The figure directories of the nightly runs from the latest to the oldest
-    :param name: Name of the figure, optionally with a subdirectory within the format directory
-    :param target_name: Name of the copied figure in fig/ without the file extension
+    :param name: Name of the figure, optionally with a subdirectory within the format directories
+    :param target_name: Name of the copied figure without the file extension
     """
+    rel_path = pathlib.PurePosixPath(name)
     for src_dir in src_dirs:
-        src = src_dir / FORMAT / f"{name}.{FORMAT}"
-        if src.is_file():
+        sources = sorted(
+            (fmt_dir.name, path)
+            for fmt_dir in src_dir.iterdir() if fmt_dir.is_dir()
+            for path in (fmt_dir / rel_path.parent).glob(f"{rel_path.name}.*") if path.stem == rel_path.name
+        )
+        if sources:
             break
     else:
         raise FileNotFoundError(
-            f"Figure \"{name}\" was not found as {FORMAT} in the nightly runs of {src_dirs[0].parent}")
+            f"Figure \"{name}\" was not found in any format in the nightly runs of {src_dirs[0].parent}")
     if src_dir != src_dirs[0]:
         print(
             f"Warning: figure \"{name}\" was not found in the latest nightly run {src_dirs[0]}. "
             f"Using the nightly run of {run_date(src_dir)} ({src_dir}).",
             file=sys.stderr,
         )
-    shutil.copy(src, FIG_DIR / f"{target_name}.{FORMAT}")
-    print(f"{name} -> {target_name}")
+    for fmt, src in sources:
+        target_dir = FIG_DIR / fmt
+        target_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy(src, target_dir / f"{target_name}{src.suffix}")
+    print(f"{name} -> {target_name}: {', '.join(fmt for fmt, _ in sources)}")
 
 
 def run_date(fig_dir: pathlib.Path) -> str:
