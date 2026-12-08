@@ -60,6 +60,8 @@ FIGURES: list[tuple[list[pathlib.Path], str] | tuple[list[pathlib.Path], str, st
     (PTTOOLS_FIG_DIRS, "solution_types"),
     (PTTOOLS_FIG_DIRS, "ssm_process"),
     # (PTTOOLS_FIG_DIRS, "suppression_no_hybrids_extended_cropped", "suppression_no_hybrids_ext_cropped_v2"),
+    (PTPLOT_FIG_DIRS, "singlets/singlet_jonathan_chrw25_deflagration_ps_paper"),
+    (PTPLOT_FIG_DIRS, "singlets/singlet_jonathan_chrw25_detonation_ps_paper"),
     # The engines were formerly called "bpl" (CosWG20bpl) and "dbpl" (GH21dbpl).
     (PTPLOT_FIG_DIRS, "singlets/singlet_jonathan_snr_alpha_beta_CosWG20bpl"),
     (PTPLOT_FIG_DIRS, "singlets/singlet_jonathan_snr_alpha_beta_GH21dbpl"),
