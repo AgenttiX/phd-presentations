@@ -35,7 +35,11 @@ classifiers = [
     "Typing :: Typed"
 ]
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    # Installed in editable mode from ../PTPlot (see [tool.uv.sources] below).
+    # PTtools comes transitively at the commit pinned in the pyproject.toml of PTPlot.
+    "ptplot-gw"
+]
 
 # [project.scripts]
 # phd-presentations = "phd_presentations:main"
@@ -167,3 +171,6 @@ force-sort-within-sections = true
 # This should be set to "sphinx" once it's supported.
 # https://github.com/astral-sh/ruff/issues/6606
 convention = "pep257"
+
+[tool.uv.sources]
+ptplot-gw = { path = "../PTPlot", editable = true }

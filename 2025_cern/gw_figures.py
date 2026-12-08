@@ -15,7 +15,7 @@ def main() -> None:
         Bubble(model, v_wall=0.6, alpha_n=alpha_n),
         Bubble(model, v_wall=0.9, alpha_n=alpha_n)
     ]
-    spectra = [Spectrum(bubble, r_star=0.1, Tn=200) for bubble in bubbles]
+    spectra = [Spectrum(bubble, r_star=0.1, T_star=200) for bubble in bubbles]
 
     plot_bubbles_v(bubbles, path="bubbles.svg", v_max=0.5)
     plot_spectra_omgw0(spectra, path="spectra.svg")
