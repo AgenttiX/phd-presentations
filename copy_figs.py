@@ -44,9 +44,10 @@ def nightly_dirs(nightly_dir: pathlib.Path) -> list[pathlib.Path]:
 PTTOOLS_FIG_DIRS: list[pathlib.Path] = nightly_dirs(PTTOOLS_NIGHTLY_DIR)
 PTPLOT_FIG_DIRS: list[pathlib.Path] = nightly_dirs(PTPLOT_NIGHTLY_DIR)
 
-#: Figures as (source directories, source name, target name).
+#: Figures as (source directories, source name, target name) or (source directories, source name).
+#: If the target name is omitted, it is the source name without its subdirectory.
 #: The source name can include a subdirectory within the format directories, e.g. "singlets/fig_name".
-FIGURES: list[tuple[list[pathlib.Path], str, str]] = [
+FIGURES: list[tuple[list[pathlib.Path], str] | tuple[list[pathlib.Path], str, str]] = [
     (PTTOOLS_FIG_DIRS, "const_cs_gw", "const_cs_gw_v2"),
     (PTTOOLS_FIG_DIRS, "const_cs_gw_1", "const_cs_gw_1_v2"),
     (PTTOOLS_FIG_DIRS, "const_cs_gw_2", "const_cs_gw_2_v2"),
@@ -55,9 +56,9 @@ FIGURES: list[tuple[list[pathlib.Path], str, str]] = [
     (PTTOOLS_FIG_DIRS, "const_cs_gw_v", "const_cs_gw_v_v2"),
     (PTTOOLS_FIG_DIRS, "const_cs_gw_v_1", "const_cs_gw_v_1_v2"),
     (PTTOOLS_FIG_DIRS, "const_cs_gw_v_2", "const_cs_gw_v_2_v2"),
-    (PTTOOLS_FIG_DIRS, "low_k", "low_k"),
-    (PTTOOLS_FIG_DIRS, "solution_types", "solution_types"),
-    (PTTOOLS_FIG_DIRS, "ssm_process", "ssm_process"),
+    (PTTOOLS_FIG_DIRS, "low_k"),
+    (PTTOOLS_FIG_DIRS, "solution_types"),
+    (PTTOOLS_FIG_DIRS, "ssm_process"),
     (PTTOOLS_FIG_DIRS, "suppression_no_hybrids_extended_cropped", "suppression_no_hybrids_ext_cropped_v2"),
     # The engines were formerly called "bpl" (CosWG20bpl) and "dbpl" (GH21dbpl).
     (PTPLOT_FIG_DIRS, "singlets/singlet_jonathan_snr_alpha_beta_CosWG20bpl", "singlet_jonathan_snr_alpha_beta_bpl_v2"),
@@ -67,7 +68,7 @@ FIGURES: list[tuple[list[pathlib.Path], str, str]] = [
 ]
 
 
-def copy_fig(src_dirs: list[pathlib.Path], name: str, target_name: str) -> None:
+def copy_fig(src_dirs: list[pathlib.Path], name: str, target_name: str | None = None) -> None:
     """Copy a figure in all the formats found in the per-format subdirectories of the first of src_dirs that has it.
 
     The figure is copied to fig/<format>/ without the subdirectory of the name.
@@ -75,9 +76,12 @@ def copy_fig(src_dirs: list[pathlib.Path], name: str, target_name: str) -> None:
 
     :param src_dirs: The figure directories of the nightly runs from the latest to the oldest
     :param name: Name of the figure, optionally with a subdirectory within the format directories
-    :param target_name: Name of the copied figure without the file extension
+    :param target_name: Name of the copied figure without the file extension.
+        Defaults to the name of the figure without its subdirectory.
     """
     rel_path = pathlib.PurePosixPath(name)
+    if target_name is None:
+        target_name = rel_path.name
     for src_dir in src_dirs:
         sources = sorted(
             (fmt_dir.name, path)
@@ -115,8 +119,12 @@ def main() -> None:
     print("Copying figures.")
     for name, fig_dirs in (("PTtools", PTTOOLS_FIG_DIRS), ("PTPlot", PTPLOT_FIG_DIRS)):
         print(f"The {name} figures are from the nightly run of {run_date(fig_dirs[0])} ({fig_dirs[0]}).")
-    for src_dirs, name, target_name in FIGURES:
-        copy_fig(src_dirs, name, target_name)
+    for fig in FIGURES:
+        match fig:
+            case (src_dirs, name):
+                copy_fig(src_dirs, name)
+            case (src_dirs, name, target_name):
+                copy_fig(src_dirs, name, target_name)
     print("Figures copied.")
 
 
