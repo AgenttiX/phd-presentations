@@ -1,9 +1,11 @@
 """Plot the fluid velocity profiles and the gravitational wave spectra of bubbles with various wall speeds."""
 
-from pttools.analysis import plot_bubbles_v, plot_spectra_omgw0
 from pttools.bubble import Bubble
 from pttools.models import ConstCSModel
 from pttools.omgw0 import Spectrum
+from pttools.plot import plot_bubbles_v, plot_spectra
+
+from scripts.utils import SVG_DIR
 
 
 def main() -> None:
@@ -17,8 +19,8 @@ def main() -> None:
     ]
     spectra = [Spectrum(bubble, r_star=0.1, T_star=200) for bubble in bubbles]
 
-    plot_bubbles_v(bubbles, path="bubbles.svg", v_max=0.5)
-    plot_spectra_omgw0(spectra, path="spectra.svg")
+    plot_bubbles_v(bubbles, path=SVG_DIR / "bubbles.svg", v_max=0.5)
+    plot_spectra(spectra, path=SVG_DIR / "spectra.svg")
 
 
 if __name__ == "__main__":

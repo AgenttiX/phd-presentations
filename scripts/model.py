@@ -2,8 +2,10 @@
 
 import matplotlib.pyplot as plt
 import numpy as np
-from pttools.analysis import ModelPlot
 from pttools.models import ConstCSModel
+from pttools.plot import ModelPlot
+
+from scripts.utils import SVG_DIR
 
 
 def main() -> None:
@@ -19,7 +21,7 @@ def main() -> None:
     plot.plot(axs[1], model.w, "w", y_log=False, ticks=False)
     fig.tight_layout()
 
-    fig.savefig("model.svg")
+    fig.savefig(SVG_DIR / "model.svg")
 
 
 if __name__ == "__main__":

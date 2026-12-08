@@ -36,6 +36,8 @@ classifiers = [
 ]
 requires-python = ">=3.14"
 dependencies = [
+    "matplotlib >= 3.11.2",
+    "numpy >= 2.5.5",
     # Installed in editable mode from ../PTPlot (see [tool.uv.sources] below).
     # PTtools comes transitively at the commit pinned in the pyproject.toml of PTPlot.
     "ptplot-gw"

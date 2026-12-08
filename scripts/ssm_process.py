@@ -5,7 +5,9 @@ import numpy as np
 from pttools.bubble import Bubble
 from pttools.models import ConstCSModel
 from pttools.omgw0 import Spectrum
-from pttools.ssmtools import NucType
+from pttools.ssm import NucType
+
+from scripts.utils import SVG_DIR
 
 
 def main() -> None:
@@ -25,7 +27,7 @@ def main() -> None:
         bubble, nuc_type=NucType.EXPONENTIAL, r_star=0.1, low_k=False,
         y=np.logspace(-0.5, 3, 1000)
     )
-    spectrum.plot_multi_flat(path="ssm.svg")
+    spectrum.plot_multi_flat(path=SVG_DIR / "ssm.svg")
 
 
 if __name__ == "__main__":
