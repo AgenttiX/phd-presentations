@@ -317,38 +317,6 @@
                     </div>
 				</section>
                 <section>
-					<h2>Sound Shell Model</h2>
-					<ul>
-						<li>
-                            Hindmarsh (2018, <a href="https://arxiv.org/abs/1608.04735" target="_blank">arXiv:1608.04735</a>),
-                            Hindmarsh & Hijazi (2019, <a href="https://arxiv.org/abs/1909.10040" target="_blank">arXiv:1909.10040</a>)
-                        </li>
-                        <li>Sound waves are the majority contribution when the transition strength $\alpha_n < 1$ and $v_\text{wall} < 1$<br>
-                            &rarr; Collisions and turbulence can be neglected &rarr; no interaction between the bubbles
-                        </li>
-                        <!--
-                        <li>After the bubbles have merged, the fluid shells continue as sound waves</li>
-                        <li>Sine transformation from fluid profile to wavenumber space</li>
-                        <li>Superposition of bubbles &rarr; plane wave components of the velocity field $P_v(z)$</li>
-                        <li>Shear stress in the fluid &rarr; unequal time correlator (UETC) of the shear stress, $U_\Pi$</li>
-                        -->
-                        <!-- <li>&rarr; Spectral density $P_\dot{h}$ of the time derivative of the metric perturbation$\dot{h}$</li> -->
-                        <!--
-                        <li>&rarr; GW power spectrum $\mathcal{P}_{gw}(z)$</li>
-                        <li>Conversion from $z$ to $f$: $\mathcal{P}_{gw}(z)$ &rarr; $\Omega_{gw,0}(f)$</li>
-                        <li>Together: $(v(\xi), e(\xi), w(\xi)) \rightarrow A(z) \rightarrow P_v \rightarrow U_\pi \rightarrow \mathcal{P}_{gw}(z) \rightarrow \Omega_{gw,0}(f)$</li>
-                        -->
-                        <!--
-                        <li>
-                            GW power spectrum from the fluid shear stress unequal time correlator (UETC) $U_\Pi$
-                            $$\mathcal{P}_{gw}(k) = \frac{1}{12 H^2} \frac{k^3}{2 \pi^2} P_\dot{h}$$
-                            $$P_\dot{h} = (16 \pi G)^2 \frac{1}{2} \int_0^t dt_1 \int_0^t dt_2 \cos(k(t_1 - t_2)) U_\Pi(k, t_1, t_2)$$
-                        </li>
-                        -->
-					</ul>
-                    <img src="../fig/svg/ssm_process.svg" alt="Sound Shell Model" style="width: 100%; margin-bottom: 0">
-				</section>
-                <section>
 					<h2>From fluid profiles to GW spectra</h2>
 					<div style="display: table; width: 100%">
 						<div style="display: table-row">
@@ -393,7 +361,7 @@
 					</div>
 				</section>
                 <section data-visibility="uncounted">
-                    <h2>Comparison with lattice results for $\mathcal{P}_\text{gw}$</h2>
+                    <h2>Comparison with GW spectra from lattice results</h2>
                     <div style="display: table; width: 100%">
                         <div style="display: table-row">
                             <div style="display: table-cell; width: 48%">
@@ -413,14 +381,15 @@
                         </div>
                     </div>
                     <ul style="padding-top: 0.5em">
-                        <li>SSM is matched to the lattice results with a phenomenological suppression factor</li>
+                        <li>SSM is scaled to the lattice results with a phenomenological suppression factor</li>
+                        <li>Scaled SSM provides better agreement with lattice spectra than available power law fits, even for relatively strong transitions</li>
                         <li>
-                            Deflagration is a better match
+                            Lattice spectra
                             <ul>
-                                <li>(The orange peak on the right is a lattice artifact)</li>
+                                <li>Correia et al. (2025, <a href="https://arxiv.org/abs/2505.17824" target="_blank">arXiv:2505.17824</a>, "CHRW25sim")</li>
+                                <li>Cutting et al. (2020, <a href="https://arxiv.org/abs/1906.00480" target="_blank">arXiv:1906.00480</a>, "CHW19sim")</li>
                             </ul>
                         </li>
-                        <li>Correia et al. (2025, <a href="https://arxiv.org/abs/2505.17824" target="_blank">arXiv:2505.17824</a>)</li>
                     </ul>
                 </section>
                 <section>
@@ -526,7 +495,7 @@
                     <h2 class="fragment fade-in" style="color: white; text-shadow: 0 0 12px black, 0 0 24px black">Thank you!</h2>
                 </section>
                 <!-- Backup slides -->
-                                <!--
+                <!--
                 <section data-transition="none">
 					<h2>Fluid velocity profiles</h2>
 					<img class="r-stretch" src="../fig/svg/const_cs_gw_v_1.svg" alt="Velocity profiles">
@@ -538,6 +507,38 @@
                     TODO: Update this figure or remove this slide.
                 </section>
                 -->
+                <section>
+					<h2>Sound Shell Model</h2>
+					<ul>
+						<li>
+                            Hindmarsh (2018, <a href="https://arxiv.org/abs/1608.04735" target="_blank">arXiv:1608.04735</a>),
+                            Hindmarsh & Hijazi (2019, <a href="https://arxiv.org/abs/1909.10040" target="_blank">arXiv:1909.10040</a>)
+                        </li>
+                        <li>Sound waves are the majority contribution when the transition strength $\alpha_n < 1$ and $v_\text{wall} < 1$<br>
+                            &rarr; Collisions and turbulence can be neglected &rarr; no interaction between the bubbles
+                        </li>
+                        <!--
+                        <li>After the bubbles have merged, the fluid shells continue as sound waves</li>
+                        <li>Sine transformation from fluid profile to wavenumber space</li>
+                        <li>Superposition of bubbles &rarr; plane wave components of the velocity field $P_v(z)$</li>
+                        <li>Shear stress in the fluid &rarr; unequal time correlator (UETC) of the shear stress, $U_\Pi$</li>
+                        -->
+                        <!-- <li>&rarr; Spectral density $P_\dot{h}$ of the time derivative of the metric perturbation$\dot{h}$</li> -->
+                        <!--
+                        <li>&rarr; GW power spectrum $\mathcal{P}_{gw}(z)$</li>
+                        <li>Conversion from $z$ to $f$: $\mathcal{P}_{gw}(z)$ &rarr; $\Omega_{gw,0}(f)$</li>
+                        <li>Together: $(v(\xi), e(\xi), w(\xi)) \rightarrow A(z) \rightarrow P_v \rightarrow U_\pi \rightarrow \mathcal{P}_{gw}(z) \rightarrow \Omega_{gw,0}(f)$</li>
+                        -->
+                        <!--
+                        <li>
+                            GW power spectrum from the fluid shear stress unequal time correlator (UETC) $U_\Pi$
+                            $$\mathcal{P}_{gw}(k) = \frac{1}{12 H^2} \frac{k^3}{2 \pi^2} P_\dot{h}$$
+                            $$P_\dot{h} = (16 \pi G)^2 \frac{1}{2} \int_0^t dt_1 \int_0^t dt_2 \cos(k(t_1 - t_2)) U_\Pi(k, t_1, t_2)$$
+                        </li>
+                        -->
+					</ul>
+                    <img src="../fig/svg/ssm_process.svg" alt="Sound Shell Model" style="width: 100%; margin-bottom: 0">
+				</section>
                 <section data-visibility="uncounted">
 					<h2>Equations of state</h2>
                     <div style="display: inline-block; width: 75%; position: absolute; left: 0; font-size: 0.9em">
