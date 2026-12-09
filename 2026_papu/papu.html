@@ -29,15 +29,6 @@
             :root h3 {
                 --r-heading-text-transform: none;
             }
-            #bubble-video h1 {
-                color: white;
-            }
-            #bubble-video div {
-                background-color: rgba(0, 0, 0, 0.5);
-                border: 1px solid white;
-                padding-top: 0.3em;
-                padding-bottom: 0.3em;
-            }
             .b612-regular {
               font-family: "B612", "Source Sans Pro", "Helvetica", sans-serif;
               font-weight: 400;
@@ -145,6 +136,29 @@
                 width: 400px;
                 height: auto;
             }
+            .dark-box {
+                display: inline-block;
+                background-color: rgba(0, 0, 0, 0.7);
+                border: 1px solid grey;
+                padding: 20px 40px;
+                text-shadow: 0 0 8px black;
+            }
+            .dark-box h2 {
+                color: white;
+            }
+            .pipeline {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 0.4em;
+                font-size: 0.8em;
+                margin-bottom: 0.5em;
+            }
+            .pipeline span {
+                border: 2px solid currentColor;
+                border-radius: 8px;
+                padding: 0.2em 0.5em;
+            }
         </style>
 
         <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jquery/4.1.0/jquery.min.js" integrity="sha512-LAwtVcZXPhBWVFQr9JK27ozsjKIZWJ6Y811gxInOV82L55pvK12upCcTye8dhlVJ5iIllnd4LO0zq9Ue80vxbQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -168,7 +182,7 @@
 			<div class="slides">
 				<section class="title-slide">
                     <div>
-                        <h1>Gravitational wave predictions for SM extensions using the Sound Shell Model</h1>
+                        <h1>Listening to bubbles in the early universe with LISA</h1>
                         <p>
                             Mika Mäki, Doctoral Researcher<br>
                             Computational Field Theory group, University of Helsinki
@@ -194,7 +208,108 @@
                     Bubble people presenting after me:
                     - Riikka Seppä
                 -->
+                <section
+                    id="bubble-video"
+                    data-background-video="https://agenttix.kapsi.fi/fileshare/phd-presentations/infant-universe-blows-bubbles.webm"
+                    data-background-video-loop data-background-video-muted
+                    style="color: white"
+                >
+                    <div class="dark-box">
+                        <h2>Bubbles in the early universe</h2>
+                        <ul>
+                            <li>Electroweak phase transition at about $10^{-11}$ s in the Big Bang: Higgs field turned on</li>
+                            <li>
+                                Standard Model: smooth crossover<br>
+                                Standard Model extensions: first-order transition
+                                &rArr; <b>bubbles</b> expand and collide
+                                &rArr; <b>sound waves</b> in the plasma
+                            </li>
+                            <li>
+                                Sound waves &rArr; <b>gravitational waves</b> (GWs)<br>
+                                The universe is opaque to light until the CMB, but transparent to GWs &rArr; possibility of direct observation
+                            </li>
+                            <li>A probe of physics beyond the Standard Model, complementary to colliders</li>
+                        </ul>
+                    </div>
+                    <aside class="notes">
+                        Shortly after the Big Bang, the Higgs field got its value and particles got their masses.
+                        In the Standard Model this happens smoothly, but in many extensions of it the universe "boils":
+                        bubbles of the new phase form, expand and collide, and they set up sound waves in the hot plasma.
+                        These sound waves produce gravitational waves.
+                        Light cannot reach us from that time, but gravitational waves can,
+                        so a detection would tell us about physics beyond the Standard Model.
+                    </aside>
+                </section>
+                <section
+                    id="lisa-video"
+                    data-background-video="https://agenttix.kapsi.fi/fileshare/phd-presentations/lisa-orbiting-the-sun.webm"
+                    data-background-video-loop data-background-video-muted
+                    style="color: white"
+                >
+                    <div class="dark-box">
+                        <h2>LISA: Laser Interferometer Space Antenna</h2>
+                        <ul>
+                            <li>ESA mission with NASA, launch planned for 2035</li>
+                            <li>Three satellites, $2.5$ million km apart, connected by laser interferometers</li>
+                            <li>
+                                Sensitivity at mHz frequencies: just where GWs from an electroweak-scale transition would be<br>
+                                (LIGO: Hz&ndash;kHz, pulsar timing arrays: nHz)
+                            </li>
+                            <li>
+                                Challenge: the signal is a faint stochastic background
+                                beneath astrophysical sources and instrument noise<br>
+                                &rArr; We need accurate predictions of what it looks like
+                            </li>
+                        </ul>
+                    </div>
+                    <aside class="notes">
+                        To hear this, we need LISA: three satellites in a triangle, 2.5 million kilometres apart,
+                        that measure tiny changes in their separation with lasers.
+                        It will listen at millihertz frequencies,
+                        and if the transition happened at the electroweak scale, its signal lands right in that band.
+                        But it is a faint stochastic background mixed with many astrophysical sources,
+                        so to find it we need accurate predictions of what it looks like.
+                    </aside>
+                </section>
                 <section>
+                    <h2>From a particle physics model to a LISA prediction</h2>
+                    <div class="pipeline">
+                        <span>Particle&nbsp;physics&nbsp;model</span>&#10132;<span>Transition parameters</span>&#10132;<span><b>Sound&nbsp;Shell&nbsp;Model</b></span>&#10132;<span>GW spectrum</span>&#10132;<span>Detectable&nbsp;by&nbsp;LISA?</span>
+                    </div>
+                    <div style="display: flex; align-items: center">
+                        <div style="width: 45%; text-align: left">
+                            <ul>
+                                <li>Lattice simulations: accurate, but computationally expensive</li>
+                                <li>Power-law fits: fast, but crude approximations</li>
+                                <li><b>Sound Shell Model:</b> fast, and still captures the physics</li>
+                                <li>
+                                    My research: extending it to realistic plasmas
+                                    (equation of state, sound speed, correction factors)
+                                    and making it available in open-source tools:
+                                    <a href="https://pttools.readthedocs.io/en/dev" target="_blank">PTtools</a> &
+                                    <a href="https://www.ptplot.org" target="_blank">PTPlot</a>
+                                </li>
+                            </ul>
+                        </div>
+                        <div style="width: 55%">
+                            <img src="../2025_cern/spectra.svg" alt="GW spectra compared with the LISA sensitivity" style="width: 100%; max-height: 700px; object-fit: contain; margin: 0">
+                            <!-- <div class="small">Coloured: predicted signals, red: LISA noise</div> -->
+                        </div>
+                    </div>
+                    <h3 class="fragment fade-in" style="margin-top: 0.3em">Thank you!</h3>
+                    <aside class="notes">
+                        This is where my research comes in.
+                        Starting from a particle physics model, we compute how strong the transition is, how long it lasts,
+                        and how fast the bubbles grow.
+                        The Sound Shell Model turns these into a gravitational wave spectrum, which we compare with LISA's sensitivity.
+                        Full simulations are too slow to scan whole theories, and simple fits are crude.
+                        The Sound Shell Model sits in between, and I'm extending it to more realistic plasmas.
+                        It's available in our open-source tools PTtools and PTPlot,
+                        so you can check whether LISA could detect your favourite model. Thank you!
+                    </aside>
+                </section>
+                <!-- Backup slides -->
+                <section data-visibility="uncounted">
                     <h2>Phase transitions in the early universe</h2>
                     <div style="display: inline-block; width: 50%">
                         <img src="../fig/svg/potential.svg" alt="Potential" style="width: 100%">
@@ -209,8 +324,8 @@
                     </div>
                 </section>
                 <!--
-                <section
-					id="lisa-video"
+                <section data-visibility="uncounted"
+					id="lisa-video-old"
 					data-background-video="https://agenttix.kapsi.fi/fileshare/phd-presentations/lisa-orbiting-the-sun.webm"
 					data-background-video-loop data-background-video-muted
 					style="color: white; text-shadow: 0 0 12px black, 0 0 24px black"
@@ -233,7 +348,7 @@
 						<li>Direct testing and comparison of particle physics theories beyond the Standard Model (BSM)</li>
 					</ul>
                 </section>
-                <section>
+                <section data-visibility="uncounted">
                     <h2>Field-fluid system</h2>
                     <ul>
                         <li>
@@ -257,7 +372,7 @@
                 </section>
                 -->
                 <!-- \quad \eta_T = \tilde{\eta} \frac{dm^2}{d\phi} -->
-                <section data-background-image="../fig/bubble-video-snapshot.png" style="color: white;">
+                <section data-visibility="uncounted" data-background-image="../fig/bubble-video-snapshot.png" style="color: white;">
 					<div style="display: inline-block; border: 1px solid grey; background-color: black; opacity: 0.9; padding: 20px">
 						<h2 style="color: white">How to calculate the GW spectrum for a BSM theory?</h2>
                         <ul>
@@ -286,7 +401,7 @@
 					</div>
 				</section>
 
-                <section>
+                <section data-visibility="uncounted">
 					<h2>From fluid profiles to GW spectra</h2>
 					<div style="display: table; width: 100%">
 						<div style="display: table-row">
@@ -330,7 +445,7 @@
 						</div>
 					</div>
 				</section>
-                <section>
+                <section data-visibility="uncounted">
                     <h2>Comparison with GW spectra from lattice results</h2>
                     <div style="display: table; width: 100%">
                         <div style="display: table-row">
@@ -362,7 +477,7 @@
                         </li>
                     </ul>
                 </section>
-                <section>
+                <section data-visibility="uncounted">
                     <h2>Signal-to-noise ratio (SNR) with improved modeling</h2>
                     <div style="width: 100%; display: block">
                         <div style="display: inline-block">
@@ -435,8 +550,8 @@
                         </ul>
                     </div>
                 </section>
-                <section
-						id="bubble-video"
+                <section data-visibility="uncounted"
+						id="bubble-video-summary"
 						data-background-video="https://agenttix.kapsi.fi/fileshare/phd-presentations/infant-universe-blows-bubbles.webm"
 						data-background-video-loop data-background-video-muted
 						style="color: white;"
@@ -470,7 +585,6 @@
                     </div>
                     <h2 class="fragment fade-in" style="color: white; text-shadow: 0 0 12px black, 0 0 24px black">Thank you!</h2>
                 </section>
-                <!-- Backup slides -->
                 <!--
                 <section data-transition="none">
 					<h2>Fluid velocity profiles</h2>
@@ -1151,10 +1265,10 @@
                 const footer_lisa = $(".footer-lisa");
 
                 function setFooter(event) {
-					if (event.currentSlide.id === "bubble-video") {
+					if (event.currentSlide.id.startsWith("bubble-video")) {
 						footer_bubbles.css({"display": "", "visibility": "visible", "opacity": 1});
 						footer_lisa.css({"display": "none", "visibility": "hidden", "opacity": 0});
-					} else if (event.currentSlide.id === "lisa-video") {
+					} else if (event.currentSlide.id.startsWith("lisa-video")) {
 						footer_bubbles.css({"display": "none", "visibility": "hidden", "opacity": 0});
 						footer_lisa.css({"display": "", "visibility": "visible", "opacity": 1});
 					} else {
