@@ -99,3 +99,52 @@ def test_find_browser(monkeypatch: pytest.MonkeyPatch) -> None:
     available.clear()
     with pytest.raises(render.RenderError):
         render.find_browser(None)
+
+
+@pytest.mark.parametrize(("text", "expected"), [("0", 0.0), ("5", 5.0), ("2.5", 2.5)])
+def test_non_negative_float(text: str, expected: float) -> None:
+    """Non-negative numbers are parsed as floats."""
+    assert render.non_negative_float(text) == expected
+
+
+@pytest.mark.parametrize("text", ["-1", "abc", "nan"])
+def test_non_negative_float_rejects_invalid(text: str) -> None:
+    """Negative numbers, NaN and non-numbers are rejected."""
+    with pytest.raises(argparse.ArgumentTypeError):
+        render.non_negative_float(text)
+
+
+def test_parse_arguments_screenshot_mode() -> None:
+    """The screenshot mode has its own options with defaults."""
+    options = render.parse_arguments(["deck.html"])
+    assert options.mode == "print"
+    assert options.video_wait == 5.0
+    assert options.jpeg_quality is None
+    options = render.parse_arguments(["--mode", "screenshot", "--video-wait", "3", "--jpeg-quality", "90", "deck.html"])
+    assert options.mode == "screenshot"
+    assert options.video_wait == 3.0
+    assert options.jpeg_quality == 90
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        ["--mode", "screenshot", "--notes", "separate-page", "deck.html"],
+        ["--jpeg-quality", "101", "deck.html"],
+        ["--mode", "pdf", "deck.html"],
+    ],
+)
+def test_parse_arguments_screenshot_mode_errors(arguments: list[str]) -> None:
+    """Unsupported combinations and invalid values are rejected."""
+    with pytest.raises(SystemExit):
+        render.parse_arguments(arguments)
+
+
+def test_build_url_screenshot_mode() -> None:
+    """The screenshot mode uses the normal view without the controls and the transitions."""
+    url, name = render.build_url("https://example.com/deck.html", "all", "inline", ["controls=true"], "screenshot")
+    assert url == (
+        "https://example.com/deck.html?controls=false&progress=false&transition=none"
+        "&backgroundTransition=none&showNotes=true&controls=true"
+    )
+    assert name == "deck"

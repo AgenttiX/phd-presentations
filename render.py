@@ -10,6 +10,11 @@ for the "pdf-ready" event of reveal.js, i.e. until MathJax, the fonts and the im
 done, before printing. Printing without waiting for that event tends to produce PDFs with
 missing or even completely blank slides.
 
+Alternatively, with --mode screenshot, the normal browser view of the presentation is
+stepped through slide by slide with the reveal.js API, and each slide is captured as a
+screenshot. The slides then look exactly as in the browser, including background videos,
+at the cost of the PDF consisting of images instead of text.
+
 Usage: ./render.py [options] <presentation.html|URL>
 Run "./render.py --help" for the available options.
 
@@ -38,6 +43,10 @@ import urllib.request
 
 BROWSER_CANDIDATES = ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "chrome")
 NOTE_MODES = ("inline", "separate-page")
+RENDER_MODES = ("print", "screenshot")
+# How long to let the CSS transitions, e.g. those of the fragments, finish before a screenshot
+SETTLE_TIME = 0.5
+MAX_JPEG_QUALITY = 100
 
 # WebSocket frame constants (RFC 6455)
 WS_FINAL_TEXT_FRAME = 0x81
@@ -194,9 +203,13 @@ class Browser:
                     raise RenderError(f"{method}: {message['error'].get('message')}")
                 return message.get("result", {})
 
-    def evaluate(self, expression: str) -> Any:
-        """Evaluate a JavaScript expression in the page and return its value."""
-        result = self.call("Runtime.evaluate", expression=expression, returnByValue=True)
+    def evaluate(self, expression: str, await_promise: bool = False) -> Any:
+        """Evaluate a JavaScript expression in the page and return its value.
+
+        With await_promise, the value of a promise is waited for and returned.
+        """
+        result = self.call("Runtime.evaluate", expression=expression, returnByValue=True,
+                           awaitPromise=await_promise)
         if "exceptionDetails" in result:
             raise RenderError(result["exceptionDetails"].get("text", "JavaScript error"))
         return result["result"].get("value")
@@ -244,6 +257,87 @@ HIDE_FRAGMENTS_SCRIPT = """
 
 PAGE_COUNT_SCRIPT = "document.querySelectorAll('.pdf-page').length"
 
+# The normal view of reveal.js is ready once its plugins have been initialised.
+SCREENSHOT_READY_SCRIPT = """
+(() => {
+    if (!(window.Reveal && Reveal.isReady && Reveal.isReady())) return false;
+    if (document.fonts && document.fonts.status !== 'loaded') return false;
+    return true;
+})()
+"""
+
+# MathJax typesets the formulas asynchronously, so its promises are waited for as well.
+MATHJAX_SCRIPT = """
+(async () => {
+    const mathjax = window.MathJax;
+    if (mathjax && mathjax.startup && mathjax.startup.promise) await mathjax.startup.promise;
+    if (mathjax && mathjax.typesetPromise) await mathjax.typesetPromise();
+    return true;
+})()
+"""
+
+# The size of the slides as configured, or the size of the window if it is not given in pixels
+SLIDE_SIZE_SCRIPT = """
+(() => {
+    const config = Reveal.getConfig();
+    const size = (value, fallback) => (typeof value === 'number' ? value : fallback);
+    return [size(config.width, 1920), size(config.height, 1080)];
+})()
+"""
+
+# The slides as [h, v] indices, including the uncounted ones, which Reveal.getSlides() leaves out.
+# Slides with data-visibility="hidden" have already been removed by reveal.js.
+SLIDE_INDICES_SCRIPT = """
+(() => {
+    const indices = [];
+    document.querySelectorAll('.reveal .slides > section').forEach((horizontal, h) => {
+        const verticals = horizontal.querySelectorAll(':scope > section');
+        if (verticals.length === 0) indices.push([h, 0]);
+        else verticals.forEach((_, v) => indices.push([h, v]));
+    });
+    return indices;
+})()
+"""
+
+# Wait until the images of the current slide and its background have been loaded, and until a
+# background video can be played. Returns whether the slide has a background video.
+SLIDE_LOADED_SCRIPT = """
+(async () => {
+    const timeout = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+    const slide = Reveal.getCurrentSlide();
+    const indices = Reveal.getIndices();
+    const background = Reveal.getSlideBackground(indices.h, indices.v);
+    const loads = [];
+    for (const image of slide.querySelectorAll('img')) {
+        if (!image.complete) {
+            loads.push(new Promise(resolve => {
+                image.addEventListener('load', resolve, {once: true});
+                image.addEventListener('error', resolve, {once: true});
+            }));
+        }
+    }
+    const backgroundImage = slide.getAttribute('data-background-image');
+    if (backgroundImage) {
+        const image = new Image();
+        loads.push(new Promise(resolve => { image.onload = resolve; image.onerror = resolve; }));
+        image.src = new URL(backgroundImage, document.baseURI).href;
+    }
+    const hasVideo = slide.hasAttribute('data-background-video');
+    const video = background ? background.querySelector('video') : null;
+    if (video) {
+        video.play().catch(() => {});
+        if (video.readyState < 3) {
+            loads.push(new Promise(resolve => {
+                video.addEventListener('canplay', resolve, {once: true});
+                video.addEventListener('error', resolve, {once: true});
+            }));
+        }
+    }
+    await Promise.race([Promise.all(loads), timeout(30000)]);
+    return hasVideo;
+})()
+"""
+
 
 # ----------------------------------------------------------------------------- arguments
 
@@ -256,12 +350,18 @@ entire deck, since the presentation is loaded only once.
 Notes:
 - The slides are printed as vector graphics and text, so the PDF has no resolution and
   the file stays small. Only bitmap figures are embedded as images.
-- Background videos are not painted by headless browsers and therefore show up as the
-  background colour of the slide.
+- Background videos are not painted in the print view and therefore show up as the
+  background colour of the slide. Use --mode screenshot to capture them.
+- With --mode screenshot, the PDF consists of screenshots of the normal browser view, one
+  per slide (or per fragment step with --fragments steps). The reveal.js controls, the
+  progress bar and the slide transitions are turned off, which can be undone with --config.
+  Slides with a background video are captured --video-wait seconds after the video can be
+  played. Separate-page notes are not supported in this mode.
 
 Examples:
   ./render.py 2026_sewm/sewm.html
   ./render.py --fragments steps --notes 2026_sewm/sewm.html
+  ./render.py --mode screenshot --video-wait 3 2026_papu/papu.html
   ./render.py -o /tmp/sewm.pdf --png https://example.com/sewm.html
 """
 
@@ -279,6 +379,17 @@ def positive_int(minimum: int) -> Callable[[str], int]:
         return value
 
     return parse
+
+
+def non_negative_float(text: str) -> float:
+    """Parse a non-negative number for argparse."""
+    try:
+        value = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid number: {text}") from None
+    if not value >= 0:
+        raise argparse.ArgumentTypeError(f"the value has to be non-negative: {text}")
+    return value
 
 
 def config_option(text: str) -> str:
@@ -315,6 +426,16 @@ def parse_arguments(arguments: list[str]) -> argparse.Namespace:
                         help="the presentation to render, as a local file or a URL")
     parser.add_argument("-o", "--output", metavar="FILE",
                         help="path of the PDF (default: render/<presentation>.pdf)")
+    parser.add_argument("-m", "--mode", metavar="MODE", default="print", choices=RENDER_MODES,
+                        help="print (print the print view of reveal.js into a PDF with text and "
+                             "vector graphics, the default) or screenshot (take a screenshot of each "
+                             "slide in the normal browser view, so that it looks exactly as in the browser)")
+    parser.add_argument("--video-wait", metavar="SEC", type=non_negative_float, default=5.0,
+                        help="in the screenshot mode, how long to play the background video of a slide "
+                             "before taking the screenshot (default: 5)")
+    parser.add_argument("--jpeg-quality", metavar="Q", type=positive_int(1),
+                        help="in the screenshot mode, take the screenshots as JPEG images of this quality "
+                             "(1-100) instead of PNG images, which makes the PDF smaller")
     parser.add_argument("-f", "--fragments", metavar="MODE", default="all",
                         choices=("all", "none", "steps"),
                         help="how to handle fragments (incremental content): "
@@ -345,6 +466,10 @@ def parse_arguments(arguments: list[str]) -> argparse.Namespace:
     parser.add_argument("--keep-temp", action="store_true", help="keep the temporary browser profile")
 
     parsed = parser.parse_args(normalize_notes(arguments))
+    if parsed.mode == "screenshot" and parsed.notes == "separate-page":
+        parser.error("separate-page notes are not supported in the screenshot mode")
+    if parsed.jpeg_quality is not None and parsed.jpeg_quality > MAX_JPEG_QUALITY:
+        parser.error(f"the JPEG quality has to be at most 100: {parsed.jpeg_quality}")
     # The PNG options imply --png.
     parsed.png = parsed.png or parsed.png_width is not None or parsed.png_dir is not None
     parsed.png_width = parsed.png_width or 1920
@@ -354,8 +479,14 @@ def parse_arguments(arguments: list[str]) -> argparse.Namespace:
 # --------------------------------------------------------------------------------- inputs
 
 
-def build_url(presentation: str, fragments: str, notes: str | None, config: list[str]) -> tuple[str, str]:
-    """Return the URL of the print view of the presentation, and the name of the deck."""
+def build_url(
+    presentation: str, fragments: str, notes: str | None, config: list[str], mode: str = "print"
+) -> tuple[str, str]:
+    """Return the URL of the presentation for the given mode, and the name of the deck.
+
+    The print mode uses the print view of reveal.js, and the screenshot mode the normal view
+    without the controls, the progress bar and the transitions.
+    """
     if presentation.startswith(("http://", "https://", "file://")):
         url = presentation
         name = Path(url.split("?")[0].split("#")[0]).name.removesuffix(".html")
@@ -369,9 +500,14 @@ def build_url(presentation: str, fragments: str, notes: str | None, config: list
 
     # reveal.js switches to its print view based on the query string, and reads the rest of
     # its configuration from there as well.
-    query = ["print-pdf", f"pdfSeparateFragments={str(fragments == 'steps').lower()}"]
-    if notes:
-        query.append(f"showNotes={notes}")
+    if mode == "screenshot":
+        query = ["controls=false", "progress=false", "transition=none", "backgroundTransition=none"]
+        if notes:
+            query.append("showNotes=true")
+    else:
+        query = ["print-pdf", f"pdfSeparateFragments={str(fragments == 'steps').lower()}"]
+        if notes:
+            query.append(f"showNotes={notes}")
     query.extend(config)
 
     if "#" in url:
@@ -402,6 +538,29 @@ class PrintSettings:
     timeout: float
     wait: int
     fragments: str
+    video_wait: float = 5.0
+    jpeg_quality: int | None = None
+
+
+def wait_until_ready(browser: Browser, script: str, timeout: float, started: float) -> None:
+    """Wait until the given script returns true in the page, or until the timeout runs out."""
+    deadline = time.monotonic() + timeout
+    ready = False
+    while time.monotonic() < deadline:
+        try:
+            ready = bool(browser.evaluate(script))
+        except RenderError:
+            # The evaluation fails while the page is being navigated to.
+            ready = False
+        if ready:
+            break
+        time.sleep(0.2)
+
+    if ready:
+        log(f"The presentation is ready after {time.monotonic() - started:.1f} s")
+    else:
+        log(f"Warning: the presentation was not ready in {timeout} s, rendering it anyway. "
+            "Is it a reveal.js presentation, and does it load its resources?")
 
 
 def print_to_pdf(url: str, output: Path, browser_binary: str, profile: str, settings: PrintSettings) -> None:
@@ -414,24 +573,7 @@ def print_to_pdf(url: str, output: Path, browser_binary: str, profile: str, sett
         browser.call("Runtime.enable")
         browser.call("Page.addScriptToEvaluateOnNewDocument", source=INIT_SCRIPT)
         browser.call("Page.navigate", url=url)
-
-        deadline = time.monotonic() + timeout
-        ready = False
-        while time.monotonic() < deadline:
-            try:
-                ready = bool(browser.evaluate(READY_SCRIPT))
-            except RenderError:
-                # The evaluation fails while the page is being navigated to.
-                ready = False
-            if ready:
-                break
-            time.sleep(0.2)
-
-        if ready:
-            log(f"The presentation is ready after {time.monotonic() - started:.1f} s")
-        else:
-            log(f"Warning: the presentation was not ready in {timeout} s, printing it anyway. "
-                "Is it a reveal.js presentation, and does it load its resources?")
+        wait_until_ready(browser, READY_SCRIPT, timeout, started)
 
         if fragments == "none":
             browser.evaluate(HIDE_FRAGMENTS_SCRIPT)
@@ -448,6 +590,108 @@ def print_to_pdf(url: str, output: Path, browser_binary: str, profile: str, sett
             marginTop=0, marginBottom=0, marginLeft=0, marginRight=0,
         )
         pdf = base64.b64decode(result["data"])
+    finally:
+        browser.close()
+
+    if not pdf.startswith(b"%PDF"):
+        raise RenderError("the browser did not return a PDF")
+    output.write_bytes(pdf)
+    log(f"Wrote {len(pdf) / 1e6:.1f} MB to {output} in {time.monotonic() - started:.1f} s")
+
+
+def capture_slides(browser: Browser, settings: PrintSettings, image_dir: Path) -> list[Path]:
+    """Take a screenshot of each slide, or of each fragment step, and return the image files."""
+    image_format = "png" if settings.jpeg_quality is None else "jpeg"
+    screenshot_options: dict[str, Any] = {"format": image_format}
+    if settings.jpeg_quality is not None:
+        screenshot_options["quality"] = settings.jpeg_quality
+
+    slides = browser.evaluate(SLIDE_INDICES_SCRIPT) or []
+    log(f"Capturing {len(slides)} slides...")
+    images = []
+    for number, (h, v) in enumerate(slides, start=1):
+        # The fragments are first hidden, and then shown one step at a time as needed.
+        browser.evaluate(f"Reveal.slide({h}, {v}, -1)")
+        # The background video keeps playing between the fragment steps, so its wait is counted
+        # from the moment it could first be played.
+        video_ready_at: float | None = None
+        while True:
+            has_video = browser.evaluate(SLIDE_LOADED_SCRIPT, await_promise=True)
+            if has_video and video_ready_at is None:
+                video_ready_at = time.monotonic()
+                if settings.video_wait:
+                    log(f"Slide {number}/{len(slides)}: waiting {settings.video_wait:g} s for the background video")
+            capture = settings.fragments != "all" or not browser.evaluate("Reveal.availableFragments().next")
+            if capture:
+                remaining = 0.0
+                if video_ready_at is not None:
+                    remaining = settings.video_wait - (time.monotonic() - video_ready_at)
+                time.sleep(max(remaining, SETTLE_TIME))
+                data = base64.b64decode(browser.call("Page.captureScreenshot", **screenshot_options)["data"])
+                path = image_dir / f"slide-{len(images) + 1:03d}.{image_format}"
+                path.write_bytes(data)
+                images.append(path)
+            if settings.fragments == "none" or not browser.evaluate("Reveal.nextFragment()"):
+                break
+    return images
+
+
+def images_to_pdf(browser: Browser, images: list[Path], size: tuple[int, int], work_dir: Path) -> bytes:
+    """Print the images into a PDF with one image per page, using the browser."""
+    width, height = size
+    tags = "\n".join(f'<img src="{image.name}" alt="">' for image in images)
+    page = work_dir / "pages.html"
+    page.write_text(
+        "<!doctype html><html><head><meta charset=\"utf-8\"><style>"
+        f"@page {{ size: {width}px {height}px; margin: 0; }} "
+        "html, body { margin: 0; padding: 0; } "
+        f"img {{ display: block; width: {width}px; height: {height}px; }} "
+        "img:not(:last-child) { break-after: page; }"
+        f"</style></head><body>{tags}</body></html>"
+    )
+    browser.call("Page.navigate", url=page.resolve().as_uri())
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
+        with contextlib.suppress(RenderError):
+            if browser.evaluate(
+                "document.readyState === 'complete' && [...document.images].every(image => image.complete)"
+            ):
+                break
+        time.sleep(0.2)
+    result = browser.call(
+        "Page.printToPDF", printBackground=True, preferCSSPageSize=True,
+        marginTop=0, marginBottom=0, marginLeft=0, marginRight=0,
+    )
+    return base64.b64decode(result["data"])
+
+
+def screenshot_to_pdf(url: str, output: Path, browser_binary: str, profile: str, settings: PrintSettings) -> None:
+    """Load the presentation in the browser, take a screenshot of each slide, and write them into the PDF."""
+    started = time.monotonic()
+    image_dir = Path(profile, "screenshots")
+    image_dir.mkdir()
+    browser = Browser(browser_binary, profile, settings.timeout)
+    try:
+        browser.call("Page.enable")
+        browser.call("Runtime.enable")
+        browser.call("Page.navigate", url=url)
+        wait_until_ready(browser, SCREENSHOT_READY_SCRIPT, settings.timeout, started)
+
+        # The viewport is set to the size of the slides, so that reveal.js does not scale them.
+        width, height = browser.evaluate(SLIDE_SIZE_SCRIPT)
+        browser.call("Emulation.setDeviceMetricsOverride", width=width, height=height,
+                     deviceScaleFactor=1, mobile=False)
+        browser.evaluate("Reveal.layout()")
+        browser.evaluate(MATHJAX_SCRIPT, await_promise=True)
+        if settings.wait:
+            time.sleep(settings.wait / 1000)
+
+        images = capture_slides(browser, settings, image_dir)
+        if not images:
+            raise RenderError("no slides were found in the presentation")
+        log(f"Captured {len(images)} pages in {time.monotonic() - started:.1f} s, writing the PDF...")
+        browser.call("Emulation.clearDeviceMetricsOverride")
+        pdf = images_to_pdf(browser, images, (width, height), image_dir)
     finally:
         browser.close()
 
@@ -475,7 +719,7 @@ def export_pngs(output: Path, png_dir: Path, png_width: int) -> None:
 def main(arguments: list[str]) -> None:
     """Render the presentation given in the command-line arguments."""
     options = parse_arguments(arguments)
-    url, name = build_url(options.presentation, options.fragments, options.notes, options.config)
+    url, name = build_url(options.presentation, options.fragments, options.notes, options.config, options.mode)
     browser_binary = find_browser(options.browser)
     if options.png and not shutil.which("pdftoppm"):
         raise RenderError("pdftoppm (poppler-utils) is required for --png")
@@ -489,8 +733,12 @@ def main(arguments: list[str]) -> None:
 
     profile = tempfile.mkdtemp(prefix="revealjs-render-")
     try:
-        settings = PrintSettings(options.timeout, options.wait, options.fragments)
-        print_to_pdf(url, output, browser_binary, profile, settings)
+        settings = PrintSettings(options.timeout, options.wait, options.fragments,
+                                 options.video_wait, options.jpeg_quality)
+        if options.mode == "screenshot":
+            screenshot_to_pdf(url, output, browser_binary, profile, settings)
+        else:
+            print_to_pdf(url, output, browser_binary, profile, settings)
     finally:
         if options.keep_temp:
             log(f"Browser profile: {profile}")
